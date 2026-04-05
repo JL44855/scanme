@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCANME — Le réseau social physique</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700;1,900&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --black: #000;
+  --white: #fff;
+  --green: #00FF87;
+  --green-dim: rgba(0,255,135,0.1);
+  --green-border: rgba(0,255,135,0.25);
+  --off: #f5f2ec;
+  --surface: #0d0d0d;
+  --muted: rgba(255,255,255,0.45);
+  --faint: rgba(255,255,255,0.15);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: 'Barlow', sans-serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CUSTOM CURSOR ── */
+.cursor {
+  position: fixed;
+  width: 12px; height: 12px;
+  background: var(--green);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+  mix-blend-mode: difference;
+}
+
+.cursor-ring {
+  position: fixed;
+  width: 40px; height: 40px;
+  border: 1px solid rgba(0,255,135,0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  transition: all 0.15s ease;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 40px;
+  transition: background 0.3s, padding 0.3s;
+}
+
+nav.scrolled {
+  background: rgba(0,0,0,0.92);
+  backdrop-filter: blur(20px);
+  padding: 14px 40px;
+  border-bottom: 0.5px solid var(--faint);
+}
+
+.nav-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 26px;
+  letter-spacing: 3px;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.nav-logo-qr {
+  width: 22px; height: 22px;
+  margin: 0 1px;
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--white); }
+
+.nav-cta {
+  background: var(--white);
+  color: var(--black);
+  border: none;
+  border-radius: 50px;
+  padding: 10px 24px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: background 0.2s, transform 0.15s;
+}
+.nav-cta:hover { background: var(--green); transform: scale(1.04); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 120px 40px 80px;
+  text-align: center;
+}
+
+/* Background grid */
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridDrift 20s linear infinite;
+}
+@keyframes gridDrift { from{transform:translateY(0)} to{transform:translateY(60px)} }
+
+/* Scan line hero */
+.hero-scanline {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--green) 30%, var(--green) 70%, transparent 100%);
+  opacity: 0;
+  animation: heroScan 6s ease-in-out infinite;
+}
+@keyframes heroScan {
+  0% { top: 0; opacity: 0; }
+  5% { opacity: 0.4; }
+  95% { opacity: 0.4; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* Glow orb */
+.hero-glow {
+  position: absolute;
+  bottom: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px; height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0,255,135,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Floating QR badge */
+.float-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--green-dim);
+  border: 0.5px solid var(--green-border);
+  border-radius: 50px;
+  padding: 6px 16px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.8s ease forwards;
+}
+.float-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.float-badge-text {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+/* Hero headline */
+.hero-headline {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: clamp(72px, 12vw, 140px);
+  line-height: 0.88;
+  letter-spacing: -2px;
+  text-transform: uppercase;
+  position: relative;
+  z-index: 1;
+  animation: fadeUp 0.8s 0.1s both;
+}
+
+.hero-headline .line-white { color: var(--white); display: block; }
+.hero-headline .line-green { color: var(--green); display: block; font-style: italic; }
+.hero-headline .line-outline {
+  display: block;
+  -webkit-text-stroke: 2px rgba(255,255,255,0.3);
+  color: transparent;
+}
+
+.hero-sub {
+  font-size: clamp(14px, 2vw, 18px);
+  color: var(--muted);
+  max-width: 520px;
+  line-height: 1.7;
+  margin: 28px auto 40px;
+  font-weight: 400;
+  animation: fadeUp 0.8s 0.2s both;
+}
+
+.hero-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  animation: fadeUp 0.8s 0.3s both;
+}
+
+.btn-big {
+  background: var(--white);
+  color: var(--black);
+  border: none;
+  border-radius: 50px;
+  padding: 18px 44px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: transform 0.15s, background 0.2s;
+}
+.btn-big:hover { background: var(--green); transform: scale(1.04); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--white);
+  border: 1px solid var(--faint);
+  border-radius: 50px;
+  padding: 18px 36px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: border-color 0.2s, color 0.2s;
+  display: flex; align-items: center; gap: 8px;
+}
+.btn-ghost:hover { border-color: var(--green); color: var(--green); }
+
+/* Hero social proof */
+.hero-proof {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 52px;
+  padding-top: 40px;
+  border-top: 0.5px solid var(--faint);
+  width: 100%;
+  max-width: 600px;
+  animation: fadeUp 0.8s 0.4s both;
+}
+
+.proof-stat { text-align: center; }
+.proof-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 36px;
+  color: var(--white);
+  display: block;
+  line-height: 1;
+}
+.proof-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 4px;
+  display: block;
+}
+.proof-sep { width: 1px; height: 40px; background: var(--faint); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── MARQUEE ── */
+.marquee-wrap {
+  overflow: hidden;
+  border-top: 0.5px solid var(--faint);
+  border-bottom: 0.5px solid var(--faint);
+  padding: 18px 0;
+  background: var(--surface);
+}
+
+.marquee-track {
+  display: flex;
+  gap: 0;
+  animation: marquee 20s linear infinite;
+  white-space: nowrap;
+}
+.marquee-track:hover { animation-play-state: paused; }
+
+@keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 36px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.marquee-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+/* ── HOW IT WORKS ── */
+.section {
+  padding: 120px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-tag {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 16px;
+  display: block;
+}
+
+.section-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: clamp(48px, 7vw, 88px);
+  line-height: 0.92;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  margin-bottom: 64px;
+}
+
+.section-title em {
+  font-style: italic;
+  color: var(--green);
+}
+
+/* Steps */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+}
+
+.step-card {
+  background: var(--surface);
+  padding: 36px 28px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s;
+}
+.step-card:hover { background: #151515; }
+
+.step-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--green);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.step-card:hover::before { transform: scaleX(1); }
+
+.step-num {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 72px;
+  color: var(--faint);
+  line-height: 1;
+  margin-bottom: 20px;
+  display: block;
+}
+
+.step-emoji { font-size: 32px; margin-bottom: 16px; display: block; }
+
+.step-title-sm {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+  color: var(--white);
+  margin-bottom: 10px;
+}
+
+.step-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+/* ── PHONE MOCKUP SECTION ── */
+.phone-section {
+  padding: 0 40px 120px;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.phone-copy { }
+.phone-copy .section-tag { margin-bottom: 16px; }
+.phone-copy .section-title { font-size: clamp(40px, 5vw, 64px); margin-bottom: 24px; }
+.phone-desc { font-size: 15px; color: var(--muted); line-height: 1.8; margin-bottom: 32px; }
+
+.feature-list { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.feature-check {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--green-dim);
+  border: 0.5px solid var(--green-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  color: var(--green);
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-weight: 900;
+}
+
+/* Phone frame */
+.phone-frame-wrap {
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+
+.phone-frame {
+  width: 280px;
+  background: #0d0d0d;
+  border-radius: 44px;
+  border: 1.5px solid rgba(255,255,255,0.12);
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(255,255,255,0.05);
+}
+
+.phone-notch {
+  width: 80px;
+  height: 24px;
+  background: #000;
+  border-radius: 0 0 16px 16px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 10;
+}
+
+.phone-screen {
+  background: #000;
+  padding: 0 0 20px;
+}
+
+.pscreen-bar {
+  background: rgba(0,0,0,0.9);
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 0.5px solid rgba(255,255,255,0.06);
+}
+
+.pscreen-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #fff;
+}
+
+.pscreen-live {
+  display: flex; align-items: center; gap: 4px;
+  background: rgba(0,255,135,0.1);
+  border: 0.5px solid rgba(0,255,135,0.3);
+  border-radius: 10px;
+  padding: 2px 7px;
+}
+.pscreen-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+.pscreen-live-txt { font-size: 8px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; letter-spacing: 1px; color: var(--green); }
+
+/* Scanned card anim */
+.scan-result {
+  margin: 12px;
+  background: #111;
+  border: 0.5px solid rgba(255,255,255,0.1);
+  border-radius: 14px;
+  overflow: hidden;
+  animation: scanReveal 0.5s ease;
+}
+@keyframes scanReveal { from{opacity:0;transform:scale(0.96)} to{opacity:1;transform:scale(1)} }
+
+.scan-result-top {
+  background: var(--green-dim);
+  border-bottom: 0.5px solid var(--green-border);
+  padding: 8px 12px;
+  display: flex; align-items: center; gap: 6px;
+}
+.sr-icon { font-size: 11px; }
+.sr-label { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--green); }
+
+.scan-result-body { padding: 12px; }
+.sr-profile { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sr-ava { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg,var(--green),#007AFF); padding: 1.5px; }
+.sr-ava-inner { width:100%; height:100%; border-radius:50%; background:#111; display:flex; align-items:center; justify-content:center; font-size:18px; border:1.5px solid #000; }
+.sr-name { font-weight: 700; font-size: 13px; color: #fff; }
+.sr-handle { font-family: 'Barlow Condensed', sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; color: var(--green); }
+.sr-vibe { background: #1a1a1a; border: 0.5px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 6px 10px; font-size: 10px; color: rgba(255,255,255,0.55); margin-bottom: 10px; }
+.sr-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sr-btn-follow { background: #fff; color: #000; border: none; border-radius: 7px; padding: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 11px; letter-spacing: 1px; cursor: pointer; }
+.sr-btn-msg { background: #1a1a1a; color: #fff; border: 0.5px solid rgba(255,255,255,0.15); border-radius: 7px; padding: 7px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1px; cursor: pointer; }
+
+/* Floating notifications */
+.phone-notif {
+  position: absolute;
+  right: -60px;
+  background: #111;
+  border: 0.5px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  padding: 10px 14px;
+  width: 200px;
+  animation: floatNotif 3s ease-in-out infinite;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+.phone-notif.top { top: 80px; animation-delay: 0s; }
+.phone-notif.bottom { bottom: 100px; right: -50px; animation-delay: 1.5s; }
+@keyframes floatNotif { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+.pnotif-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.pnotif-logo { font-family: 'Barlow Condensed', sans-serif; font-size: 9px; font-weight: 900; letter-spacing: 1px; color: var(--green); }
+.pnotif-time { font-size: 9px; color: rgba(255,255,255,0.3); margin-left: auto; }
+.pnotif-text { font-size: 11px; color: rgba(255,255,255,0.7); line-height: 1.4; }
+.pnotif-text strong { color: #fff; font-weight: 700; }
+
+/* ── SOCIAL PROOF / FEED ── */
+.feed-section {
+  background: var(--surface);
+  border-top: 0.5px solid var(--faint);
+  border-bottom: 0.5px solid var(--faint);
+  padding: 80px 40px;
+  overflow: hidden;
+}
+
+.feed-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.feed-title-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 40px;
+  gap: 20px;
+}
+
+.feed-title-block .section-tag { margin-bottom: 12px; }
+.feed-title-block .section-title { font-size: clamp(40px, 5vw, 64px); margin-bottom: 0; }
+
+.feed-desc { font-size: 14px; color: var(--muted); line-height: 1.7; max-width: 320px; text-align: right; }
+
+/* Testimonial cards */
+.cards-scroll {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.testi-card {
+  background: #111;
+  border: 0.5px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 28px 24px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.testi-card:hover { border-color: rgba(255,255,255,0.18); transform: translateY(-4px); }
+
+.testi-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.testi-ava { width: 40px; height: 40px; border-radius: 50%; background: #222; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; border: 0.5px solid rgba(255,255,255,0.1); }
+.testi-name { font-weight: 700; font-size: 14px; color: #fff; }
+.testi-handle { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--green); }
+.testi-scan {
+  background: var(--green-dim);
+  border: 0.5px solid var(--green-border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--green);
+  margin-left: auto;
+}
+
+.testi-quote {
+  font-size: 14px;
+  color: rgba(255,255,255,0.75);
+  line-height: 1.7;
+  margin-bottom: 16px;
+}
+.testi-quote strong { color: #fff; font-weight: 600; }
+
+.testi-garment {
+  background: #1a1a1a;
+  border: 0.5px solid rgba(255,255,255,0.07);
+  border-radius: 10px;
+  padding: 8px 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.testi-garment-emoji { font-size: 20px; }
+.testi-garment-name { font-size: 11px; color: rgba(255,255,255,0.5); }
+.testi-garment-code { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 1px; color: rgba(255,255,255,0.25); }
+.testi-garment-scans { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 900; color: var(--green); margin-left: auto; }
+
+/* ── BRANDS SECTION ── */
+.brands-section {
+  padding: 100px 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.brands-section .section-title { margin-bottom: 16px; }
+.brands-sub { font-size: 15px; color: var(--muted); margin-bottom: 56px; }
+
+.brands-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin-bottom: 48px;
+}
+
+.brand-cell {
+  background: var(--surface);
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.2s;
+  cursor: default;
+}
+.brand-cell:hover { background: #151515; }
+
+.brand-icon { font-size: 36px; }
+.brand-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.brand-type { font-size: 11px; color: var(--muted); }
+
+.brand-badge {
+  display: inline-block;
+  background: var(--green-dim);
+  border: 0.5px solid var(--green-border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-top: 4px;
+}
+
+/* ── PRICING ── */
+.pricing-section {
+  padding: 0 40px 120px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2px;
+}
+
+.pricing-card {
+  background: var(--surface);
+  padding: 40px 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.pricing-card.featured {
+  background: var(--white);
+}
+
+.pricing-badge {
+  display: inline-block;
+  background: var(--green);
+  color: var(--black);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+}
+
+.pricing-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 28px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--white);
+  margin-bottom: 6px;
+}
+.pricing-card.featured .pricing-name { color: var(--black); }
+
+.pricing-price {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 56px;
+  color: var(--white);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.pricing-card.featured .pricing-price { color: var(--black); }
+
+.pricing-period {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 32px;
+}
+.pricing-card.featured .pricing-period { color: rgba(0,0,0,0.5); }
+
+.pricing-features { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-bottom: 36px; }
+.pricing-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.pricing-card.featured .pricing-feature { color: rgba(0,0,0,0.65); }
+.pf-check { color: var(--green); font-weight: 900; flex-shrink: 0; margin-top: 1px; }
+.pricing-card.featured .pf-check { color: #000; }
+
+.pricing-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 10px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: all 0.2s;
+  border: none;
+}
+
+.pricing-btn.dark {
+  background: #fff;
+  color: #000;
+}
+.pricing-btn.dark:hover { background: var(--green); }
+
+.pricing-btn.light {
+  background: #000;
+  color: #fff;
+}
+.pricing-btn.light:hover { background: var(--green); color: #000; }
+
+.pricing-btn.outline {
+  background: transparent;
+  color: var(--white);
+  border: 1px solid var(--faint);
+}
+.pricing-btn.outline:hover { border-color: var(--green); color: var(--green); }
+
+/* ── BIG CTA ── */
+.big-cta {
+  background: var(--white);
+  padding: 100px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.big-cta-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,0,0,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.04) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+.big-cta-inner { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; }
+
+.big-cta-headline {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: clamp(56px, 9vw, 110px);
+  line-height: 0.88;
+  text-transform: uppercase;
+  color: var(--black);
+  margin-bottom: 24px;
+  letter-spacing: -2px;
+}
+.big-cta-headline em { color: transparent; -webkit-text-stroke: 2px var(--black); font-style: italic; }
+
+.big-cta-sub { font-size: 16px; color: rgba(0,0,0,0.5); margin-bottom: 40px; line-height: 1.6; }
+
+.btn-big-dark {
+  background: var(--black);
+  color: var(--white);
+  border: none;
+  border-radius: 50px;
+  padding: 20px 56px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: background 0.2s, transform 0.15s;
+  display: inline-block;
+}
+.btn-big-dark:hover { background: var(--green); color: var(--black); transform: scale(1.04); }
+
+.waitlist-note { font-size: 12px; color: rgba(0,0,0,0.35); margin-top: 16px; letter-spacing: 1px; }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--black);
+  border-top: 0.5px solid var(--faint);
+  padding: 60px 40px 40px;
+}
+
+.footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 60px;
+  margin-bottom: 60px;
+}
+
+.footer-brand-logo {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 28px;
+  letter-spacing: 3px;
+  color: #fff;
+  display: flex; align-items: center;
+  margin-bottom: 14px;
+}
+
+.footer-brand-desc { font-size: 13px; color: var(--muted); line-height: 1.7; max-width: 240px; margin-bottom: 20px; }
+
+.footer-social { display: flex; gap: 10px; }
+.social-link {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 0.5px solid var(--faint);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  cursor: none;
+  transition: border-color 0.2s, background 0.2s;
+  text-decoration: none;
+}
+.social-link:hover { border-color: var(--green); background: var(--green-dim); }
+
+.footer-col-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 20px;
+}
+
+.footer-links { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.footer-links a {
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--white); }
+
+.footer-bottom {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 24px;
+  border-top: 0.5px solid var(--faint);
+}
+
+.footer-copy { font-size: 12px; color: var(--faint); }
+.footer-made {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--faint);
+}
+.footer-made span { color: var(--green); }
+
+/* ── EMAIL CAPTURE ── */
+.email-form {
+  display: flex;
+  gap: 10px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.email-input {
+  flex: 1;
+  background: rgba(0,0,0,0.08);
+  border: 1.5px solid rgba(0,0,0,0.15);
+  border-radius: 50px;
+  padding: 14px 22px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 15px;
+  color: var(--black);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.email-input::placeholder { color: rgba(0,0,0,0.35); }
+.email-input:focus { border-color: rgba(0,0,0,0.4); }
+
+.email-submit {
+  background: var(--black);
+  color: var(--white);
+  border: none;
+  border-radius: 50px;
+  padding: 14px 28px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: none;
+  transition: background 0.2s, transform 0.15s;
+  white-space: nowrap;
+}
+.email-submit:hover { background: var(--green); color: var(--black); }
+
+/* ── SCROLL REVEAL ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 20px; }
+  .nav-links { display: none; }
+  .hero { padding: 100px 24px 60px; }
+  .section { padding: 80px 24px; }
+  .steps-grid { grid-template-columns: 1fr 1fr; }
+  .phone-section { grid-template-columns: 1fr; gap: 40px; padding: 0 24px 80px; }
+  .phone-frame-wrap { display: none; }
+  .cards-scroll { grid-template-columns: 1fr; }
+  .brands-grid { grid-template-columns: 1fr 1fr; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .footer-inner { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .feed-section { padding: 60px 24px; }
+  .feed-title-row { flex-direction: column; }
+  .feed-desc { text-align: left; }
+  .big-cta { padding: 80px 24px; }
+  footer { padding: 40px 24px; }
+  .footer-bottom { flex-direction: column; gap: 12px; }
+  .brands-section { padding: 80px 24px; }
+  .pricing-section { padding: 0 24px 80px; }
+  body { cursor: auto; }
+  .cursor, .cursor-ring { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- ════════════ NAV ════════════ -->
+<nav id="navbar">
+  <a class="nav-logo" href="#">
+    SCAN<svg class="nav-logo-qr" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="8" height="8" rx="1.5" fill="none" stroke="white" stroke-width="1.2"/><rect x="3" y="3" width="4" height="4" fill="white"/><rect x="13" y="1" width="8" height="8" rx="1.5" fill="none" stroke="white" stroke-width="1.2"/><rect x="15" y="3" width="4" height="4" fill="white"/><rect x="1" y="13" width="8" height="8" rx="1.5" fill="none" stroke="white" stroke-width="1.2"/><rect x="3" y="15" width="4" height="4" fill="white"/><rect x="13" y="13" width="2.5" height="2.5" fill="white"/><rect x="16.5" y="13" width="2.5" height="2.5" fill="white"/><rect x="13" y="16.5" width="2.5" height="2.5" fill="white"/><rect x="16.5" y="16.5" width="2.5" height="2.5" fill="white"/><rect x="19.5" y="13" width="1.5" height="5" fill="white"/><rect x="13" y="19.5" width="5" height="1.5" fill="white"/></svg>ME
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how">Comment ça marche</a></li>
+    <li><a href="#app">L'app</a></li>
+    <li><a href="#prix">Tarifs</a></li>
+    <li><a href="#marques">Marques</a></li>
+  </ul>
+  <button class="nav-cta" onclick="document.getElementById('big-cta').scrollIntoView({behavior:'smooth'})">Rejoindre →</button>
+</nav>
+
+<!-- ════════════ HERO ════════════ -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-scanline"></div>
+  <div class="hero-glow"></div>
+
+  <div class="float-badge">
+    <div class="float-badge-dot"></div>
+    <span class="float-badge-text">84 000 utilisateurs · Paris · Lyon · Berlin · NYC</span>
+  </div>
+
+  <h1 class="hero-headline">
+    <span class="line-white">Ton vêtement</span>
+    <span class="line-green">est ton</span>
+    <span class="line-outline">profil.</span>
+  </h1>
+
+  <p class="hero-sub">
+    SCANME est le premier réseau social physique. Chaque pièce a un QR code unique. 
+    Quelqu'un te scanne dans la rue — il voit qui tu es, ton vibe, tes looks. 
+    Vous vous connectez. Dans la vraie vie.
+  </p>
+
+  <div class="hero-cta-row">
+    <button class="btn-big" onclick="document.getElementById('big-cta').scrollIntoView({behavior:'smooth'})">Créer mon compte</button>
+    <button class="btn-ghost" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">
+      <span>▶</span> Voir comment ça marche
+    </button>
+  </div>
+
+  <div class="hero-proof">
+    <div class="proof-stat">
+      <span class="proof-num">84k</span>
+      <span class="proof-lbl">Utilisateurs</span>
+    </div>
+    <div class="proof-sep"></div>
+    <div class="proof-stat">
+      <span class="proof-num">2.1M</span>
+      <span class="proof-lbl">Scans réalisés</span>
+    </div>
+    <div class="proof-sep"></div>
+    <div class="proof-stat">
+      <span class="proof-num">47</span>
+      <span class="proof-lbl">Villes actives</span>
+    </div>
+    <div class="proof-sep"></div>
+    <div class="proof-stat">
+      <span class="proof-num">4.9★</span>
+      <span class="proof-lbl">Note App Store</span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ MARQUEE ════════════ -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <!-- doubled for seamless loop -->
+    <div class="marquee-item"><div class="marquee-dot"></div>Scan. Connect. Exist.</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Chaque vêtement, une histoire</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Le réseau social qui existe dans la rue</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>QR Social Clothing</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Mode × Identité × Connexion</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Scanme.app</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Scan. Connect. Exist.</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Chaque vêtement, une histoire</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Le réseau social qui existe dans la rue</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>QR Social Clothing</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Mode × Identité × Connexion</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Scanme.app</div>
+  </div>
+</div>
+
+<!-- ════════════ HOW IT WORKS ════════════ -->
+<div class="section" id="how">
+  <span class="section-tag reveal">Comment ça marche</span>
+  <h2 class="section-title reveal">Simple.<br><em>Physique.</em><br>Viral.</h2>
+  <div class="steps-grid reveal">
+    <div class="step-card">
+      <span class="step-num">01</span>
+      <span class="step-emoji">🛍️</span>
+      <div class="step-title-sm">Tu commandes ta pièce</div>
+      <div class="step-desc">Un vêtement SCANME arrive avec un QR code unique brodé dans le col, ou tu reçois un patch à coudre sur n'importe laquelle de tes pièces existantes.</div>
+    </div>
+    <div class="step-card">
+      <span class="step-num">02</span>
+      <span class="step-emoji">📱</span>
+      <div class="step-title-sm">Tu actives ton profil</div>
+      <div class="step-desc">Premier scan = création de ton compte. Tu choisis ton vibe du moment, ton style, ta bio. Ton profil vit sur scanme.app/@toi — sans app à installer pour les visiteurs.</div>
+    </div>
+    <div class="step-card">
+      <span class="step-num">03</span>
+      <span class="step-emoji">🚶</span>
+      <div class="step-title-sm">Tu sors dans la rue</div>
+      <div class="step-desc">Tu portes ta pièce. N'importe qui peut scanner le QR avec son appareil photo — aucune app requise. En 1 seconde, ils voient ton profil complet.</div>
+    </div>
+    <div class="step-card">
+      <span class="step-num">04</span>
+      <span class="step-emoji">🔥</span>
+      <div class="step-title-sm">Tu reçois une notif</div>
+      <div class="step-desc">À chaque scan, tu es notifié. Qui, où, quand. Tu vois leur profil, tu peux les suivre, leur envoyer un message. Le réseau grandit à chaque sortie.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ PHONE MOCKUP ════════════ -->
+<div class="phone-section" id="app">
+  <div class="phone-copy">
+    <span class="section-tag reveal">L'expérience</span>
+    <h2 class="section-title reveal">Ce que tu<br>vois quand<br>tu <em>scanes.</em></h2>
+    <p class="phone-desc reveal">En moins d'une seconde après le scan, le profil complet s'ouvre. Pas d'app à installer. Juste une page web ultra-rapide avec tout ce qu'il faut pour connecter.</p>
+    <ul class="feature-list reveal">
+      <li class="feature-item"><div class="feature-check">✓</div>Profil complet : nom, vibe du moment, style, localisation</li>
+      <li class="feature-item"><div class="feature-check">✓</div>Toutes les pièces de la personne avec leur historique</li>
+      <li class="feature-item"><div class="feature-check">✓</div>Bouton Suivre + Message instantané</li>
+      <li class="feature-item"><div class="feature-check">✓</div>Feed des scans autour de toi en temps réel</li>
+      <li class="feature-item"><div class="feature-check">✓</div>Mode privé — tu choisis ce que tu montres</li>
+      <li class="feature-item"><div class="feature-check">✓</div>Notification push dès qu'on scanne ta pièce</li>
+    </ul>
+  </div>
+
+  <div class="phone-frame-wrap">
+    <!-- Floating notifs -->
+    <div class="phone-notif top">
+      <div class="pnotif-header">
+        <div class="pnotif-logo">SCAN◼ME</div>
+        <div class="pnotif-time">maintenant</div>
+      </div>
+      <div class="pnotif-text"><strong>Karim B.</strong> a scanné ton Hoodie à Oberkampf 📍</div>
+    </div>
+
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="pscreen-bar">
+          <div class="pscreen-logo">SCAN◼ME</div>
+          <div class="pscreen-live">
+            <div class="pscreen-dot"></div>
+            <span class="pscreen-live-txt">LIVE</span>
+          </div>
+        </div>
+
+        <div class="scan-result">
+          <div class="scan-result-top">
+            <span class="sr-icon">◉</span>
+            <span class="sr-label">Pièce scannée</span>
+          </div>
+          <div class="scan-result-body">
+            <div class="sr-profile">
+              <div class="sr-ava"><div class="sr-ava-inner">🧑</div></div>
+              <div>
+                <div class="sr-name">Léa Moreau</div>
+                <div class="sr-handle">@SCANME/SM-2841</div>
+              </div>
+            </div>
+            <div class="sr-vibe">✨ Open to connect · 🎧 Tyler · 📍 Paris 11e</div>
+            <div class="sr-btns">
+              <button class="sr-btn-follow">SUIVRE</button>
+              <button class="sr-btn-msg">MESSAGE</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- mini feed -->
+        <div style="padding: 10px 12px 0;">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,0.25);margin-bottom:8px;">AUTOUR DE TOI</div>
+          <div style="display:flex;gap:8px;overflow:hidden;">
+            <div style="flex-shrink:0;text-align:center;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#1a1a1a;border:1.5px solid rgba(0,255,135,0.4);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:3px;">👩</div>
+              <div style="font-size:8px;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:rgba(255,255,255,0.35);">80m</div>
+            </div>
+            <div style="flex-shrink:0;text-align:center;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#1a1a1a;border:0.5px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:3px;">🧔</div>
+              <div style="font-size:8px;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:rgba(255,255,255,0.35);">200m</div>
+            </div>
+            <div style="flex-shrink:0;text-align:center;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#1a1a1a;border:0.5px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:3px;">👱</div>
+              <div style="font-size:8px;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:rgba(255,255,255,0.35);">350m</div>
+            </div>
+            <div style="flex-shrink:0;text-align:center;">
+              <div style="width:40px;height:40px;border-radius:50%;background:#1a1a1a;border:0.5px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:3px;">👩‍🦱</div>
+              <div style="font-size:8px;font-family:'Barlow Condensed',sans-serif;font-weight:700;color:rgba(255,255,255,0.35);">400m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-notif bottom">
+      <div class="pnotif-header">
+        <div class="pnotif-logo">SCAN◼ME</div>
+        <div class="pnotif-time">1h</div>
+      </div>
+      <div class="pnotif-text"><strong>Nora S.</strong> te suit après avoir scanné ton Bomber 🧥</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ TESTIMONIALS ════════════ -->
+<div class="feed-section">
+  <div class="feed-inner">
+    <div class="feed-title-row reveal">
+      <div class="feed-title-block">
+        <span class="section-tag">Ils utilisent SCANME</span>
+        <h2 class="section-title">Ce qu'ils<br><em>disent.</em></h2>
+      </div>
+      <div class="feed-desc">Des connexions réelles, faites dans la rue. Pas dans une app. Dans la vraie vie.</div>
+    </div>
+
+    <div class="cards-scroll reveal">
+      <div class="testi-card">
+        <div class="testi-head">
+          <div class="testi-ava">🧑</div>
+          <div>
+            <div class="testi-name">Karim B., 24 ans</div>
+            <div class="testi-handle">@SCANME/Paris</div>
+          </div>
+          <div class="testi-scan">◉ 312 scans</div>
+        </div>
+        <div class="testi-quote">
+          "J'ai scanné une fille au concert de Rosalía, elle m'a suivi back en <strong>30 secondes</strong>. On a bougé ensemble après le show. SCANME c'est le meilleur wingman que j'ai eu."
+        </div>
+        <div class="testi-garment">
+          <div class="testi-garment-emoji">🧥</div>
+          <div>
+            <div class="testi-garment-name">Bomber Vintage</div>
+            <div class="testi-garment-code">SM-3381-KA</div>
+          </div>
+          <div class="testi-garment-scans">312 ◉</div>
+        </div>
+      </div>
+
+      <div class="testi-card">
+        <div class="testi-head">
+          <div class="testi-ava">👩</div>
+          <div>
+            <div class="testi-name">Nora S., 27 ans</div>
+            <div class="testi-handle">@SCANME/Lyon</div>
+          </div>
+          <div class="testi-scan">◉ 891 scans</div>
+        </div>
+        <div class="testi-quote">
+          "Mon hoodie SCANME a voyagé de moi à ma coloc, puis à sa sœur à Berlin. <strong>L'historique de possession</strong> c'est un roman. Je reçois encore des notifs de gens qui l'ont vu là-bas."
+        </div>
+        <div class="testi-garment">
+          <div class="testi-garment-emoji">👕</div>
+          <div>
+            <div class="testi-garment-name">Hoodie Oversize</div>
+            <div class="testi-garment-code">SM-1192-NS</div>
+          </div>
+          <div class="testi-garment-scans">891 ◉</div>
+        </div>
+      </div>
+
+      <div class="testi-card">
+        <div class="testi-head">
+          <div class="testi-ava">🧔</div>
+          <div>
+            <div class="testi-name">Louis V., 22 ans</div>
+            <div class="testi-handle">@SCANME/Paris</div>
+          </div>
+          <div class="testi-scan">◉ 1.4k scans</div>
+        </div>
+        <div class="testi-quote">
+          "J'ai <strong>1 400 scans</strong> sur ma veste en 3 mois. Des gens de partout me suivent. C'est devenu mon portfolio mode. J'ai eu des collab grâce à ça."
+        </div>
+        <div class="testi-garment">
+          <div class="testi-garment-emoji">🧣</div>
+          <div>
+            <div class="testi-garment-name">Écharpe Statement</div>
+            <div class="testi-garment-code">SM-7743-LV</div>
+          </div>
+          <div class="testi-garment-scans">1.4k ◉</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ BRANDS ════════════ -->
+<div class="brands-section" id="marques">
+  <span class="section-tag reveal">Pour les marques</span>
+  <h2 class="section-title reveal">Tes clients<br>deviennent tes<br><em>ambassadeurs.</em></h2>
+  <p class="brands-sub reveal">Intègre SCANME dans ta marque. Chaque pièce vendue devient un point de contact social vivant.</p>
+
+  <div class="brands-grid reveal">
+    <div class="brand-cell">
+      <div class="brand-icon">👔</div>
+      <div class="brand-name">Streetwear</div>
+      <div class="brand-type">Drops & éditions limitées</div>
+      <div class="brand-badge">Populaire</div>
+    </div>
+    <div class="brand-cell">
+      <div class="brand-icon">♻️</div>
+      <div class="brand-name">Vintage</div>
+      <div class="brand-type">Seconde main & histoire</div>
+    </div>
+    <div class="brand-cell">
+      <div class="brand-icon">🏷️</div>
+      <div class="brand-name">Luxe</div>
+      <div class="brand-type">Authenticité & provenance</div>
+    </div>
+    <div class="brand-cell">
+      <div class="brand-icon">🎨</div>
+      <div class="brand-name">Indie</div>
+      <div class="brand-type">Créateurs indépendants</div>
+      <div class="brand-badge">Nouveauté</div>
+    </div>
+  </div>
+
+  <button class="btn-ghost" style="margin:0 auto; display:inline-flex;">Partenariat marques →</button>
+</div>
+
+<!-- ════════════ PRICING ════════════ -->
+<div class="pricing-section" id="prix">
+  <span class="section-tag reveal">Tarifs</span>
+  <h2 class="section-title reveal" style="margin-bottom:40px;">Simple.<br><em>Transparent.</em></h2>
+
+  <div class="pricing-grid reveal">
+    <div class="pricing-card">
+      <div class="pricing-name">Free</div>
+      <div class="pricing-price">0€</div>
+      <div class="pricing-period">Pour toujours gratuit</div>
+      <ul class="pricing-features">
+        <li class="pricing-feature"><span class="pf-check">✓</span>1 pièce avec QR code</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>Profil public basique</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>Notifications de scan</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>Feed nearby</li>
+      </ul>
+      <button class="pricing-btn outline">Commencer gratuitement</button>
+    </div>
+
+    <div class="pricing-card featured">
+      <div class="pricing-badge">Le plus populaire</div>
+      <div class="pricing-name" style="color:#000">Creator</div>
+      <div class="pricing-price" style="color:#000">9€</div>
+      <div class="pricing-period" style="color:rgba(0,0,0,0.5)">par mois · sans engagement</div>
+      <ul class="pricing-features">
+        <li class="pricing-feature" style="color:rgba(0,0,0,0.65)"><span class="pf-check" style="color:#000">✓</span>Pièces illimitées</li>
+        <li class="pricing-feature" style="color:rgba(0,0,0,0.65)"><span class="pf-check" style="color:#000">✓</span>Analytics de scans avancés</li>
+        <li class="pricing-feature" style="color:rgba(0,0,0,0.65)"><span class="pf-check" style="color:#000">✓</span>Vibe card personnalisée</li>
+        <li class="pricing-feature" style="color:rgba(0,0,0,0.65)"><span class="pf-check" style="color:#000">✓</span>Mode revente intégré</li>
+        <li class="pricing-feature" style="color:rgba(0,0,0,0.65)"><span class="pf-check" style="color:#000">✓</span>Badge vérifié ✓</li>
+        <li class="pricing-feature" style="color:rgba(0,0,0,0.65)"><span class="pf-check" style="color:#000">✓</span>Historique de possession complet</li>
+      </ul>
+      <button class="pricing-btn light">Rejoindre Creator</button>
+    </div>
+
+    <div class="pricing-card">
+      <div class="pricing-name">Marque</div>
+      <div class="pricing-price">Sur<br><span style="font-size:36px;">mesure</span></div>
+      <div class="pricing-period">Devis personnalisé</div>
+      <ul class="pricing-features">
+        <li class="pricing-feature"><span class="pf-check">✓</span>QR codes en volume (brodés / patches)</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>Dashboard analytics marque</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>API d'intégration</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>White-label possible</li>
+        <li class="pricing-feature"><span class="pf-check">✓</span>Account manager dédié</li>
+      </ul>
+      <button class="pricing-btn outline">Nous contacter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ BIG CTA ════════════ -->
+<section class="big-cta" id="big-cta">
+  <div class="big-cta-grid"></div>
+  <div class="big-cta-inner">
+    <h2 class="big-cta-headline">Sors.<br>Porte.<br><em>Connecte.</em></h2>
+    <p class="big-cta-sub">84 000 personnes ont déjà activé leur QR dans 47 villes.<br>Ton profil t'attend.</p>
+
+    <div class="email-form">
+      <input class="email-input" type="email" placeholder="ton@email.com" id="email-inp">
+      <button class="email-submit" onclick="handleSignup()">GO →</button>
+    </div>
+    <div class="waitlist-note" id="signup-note">Gratuit pour toujours · Ton QR code envoyé sous 48h</div>
+  </div>
+</section>
+
+<!-- ════════════ FOOTER ════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand-logo">
+        SCAN<svg style="width:22px;height:22px;margin:0 1px;display:inline-block;vertical-align:middle;position:relative;top:-1px;" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="8" height="8" rx="1.5" fill="none" stroke="white" stroke-width="1.2"/><rect x="3" y="3" width="4" height="4" fill="white"/><rect x="13" y="1" width="8" height="8" rx="1.5" fill="none" stroke="white" stroke-width="1.2"/><rect x="15" y="3" width="4" height="4" fill="white"/><rect x="1" y="13" width="8" height="8" rx="1.5" fill="none" stroke="white" stroke-width="1.2"/><rect x="3" y="15" width="4" height="4" fill="white"/><rect x="13" y="13" width="2.5" height="2.5" fill="white"/><rect x="16.5" y="13" width="2.5" height="2.5" fill="white"/><rect x="13" y="16.5" width="2.5" height="2.5" fill="white"/><rect x="16.5" y="16.5" width="2.5" height="2.5" fill="white"/><rect x="19.5" y="13" width="1.5" height="5" fill="white"/><rect x="13" y="19.5" width="5" height="1.5" fill="white"/></svg>ME
+      </div>
+      <p class="footer-brand-desc">Le premier réseau social physique. Chaque vêtement est un profil. Chaque scan est une connexion.</p>
+      <div class="footer-social">
+        <a class="social-link" href="#">𝕏</a>
+        <a class="social-link" href="#">📸</a>
+        <a class="social-link" href="#">🎵</a>
+      </div>
+    </div>
+
+    <div>
+      <div class="footer-col-title">Produit</div>
+      <ul class="footer-links">
+        <li><a href="#">Comment ça marche</a></li>
+        <li><a href="#">L'application</a></li>
+        <li><a href="#">Tarifs</a></li>
+        <li><a href="#">QR pour marques</a></li>
+        <li><a href="#">Changelog</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="footer-col-title">Communauté</div>
+      <ul class="footer-links">
+        <li><a href="#">Feed public</a></li>
+        <li><a href="#">Top scans</a></li>
+        <li><a href="#">Créateurs</a></li>
+        <li><a href="#">Discord</a></li>
+        <li><a href="#">Blog</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="footer-col-title">Légal</div>
+      <ul class="footer-links">
+        <li><a href="#">Conditions d'utilisation</a></li>
+        <li><a href="#">Confidentialité</a></li>
+        <li><a href="#">Cookies</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2026 SCANME. Tous droits réservés.</div>
+    <div class="footer-made">Fait avec <span>♥</span> à Paris</div>
+  </div>
+</footer>
+
+<script>
+// ── Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+document.querySelectorAll('button, a, input').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '20px';
+    cursor.style.height = '20px';
+    ring.style.width = '60px';
+    ring.style.height = '60px';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '12px';
+    cursor.style.height = '12px';
+    ring.style.width = '40px';
+    ring.style.height = '40px';
+  });
+});
+
+// ── Navbar scroll
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// ── Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+reveals.forEach(el => observer.observe(el));
+
+// ── Email signup
+function handleSignup() {
+  const val = document.getElementById('email-inp').value;
+  const note = document.getElementById('signup-note');
+  if (!val || !val.includes('@')) {
+    note.textContent = '⚠️ Saisis un email valide';
+    note.style.color = '#FF453A';
+    return;
+  }
+  note.textContent = '✅ Ton compte est réservé ! QR code envoyé sous 48h.';
+  note.style.color = '#00FF87';
+  document.getElementById('email-inp').value = '';
+}
+
+document.getElementById('email-inp').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleSignup();
+});
+</script>
+</body>
+</html>
