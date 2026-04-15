@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCANME | Networking, Dating & Market</title>
+    <style>
+        :root { --primary: #ff0266; --secondary: #03dac6; --bg: #050505; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; overflow-x: hidden; }
+        header { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: radial-gradient(circle at center, #1a0a1a 0%, #050505 100%); }
+        .logo { font-size: 5rem; font-weight: 900; letter-spacing: -2px; margin: 0; background: linear-gradient(45deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .tagline { fontSize: 1.5rem; opacity: 0.8; margin-top: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; padding: 50px; max-width: 1200px; margin: auto; }
+        .card { background: #111; padding: 30px; border-radius: 20px; border: 1px solid #222; transition: 0.3s; position: relative; overflow: hidden; }
+        .card:hover { border-color: var(--primary); transform: translateY(-10px); }
+        .card h2 { color: var(--primary); }
+        .btn { background: var(--primary); color: white; padding: 15px 30px; border-radius: 50px; text-decoration: none; font-weight: bold; margin-top: 30px; display: inline-block; transition: 0.3s; }
+        .btn:hover { box-shadow: 0 0 20px var(--primary); }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 class="logo">SCANME</h1>
+        <p class="tagline">L'application qui connecte le monde réel et numérique.</p>
+        <a href="#" class="btn">Télécharger l'APK</a>
+    </header>
+    <section class="grid">
+        <div class="card">
+            <h2>📱 Social</h2>
+            <p>Partagez vos scans, créez des connexions instantanées et développez votre réseau en un clin d'œil.</p>
+        </div>
+        <div class="card">
+            <h2>❤️ Dating</h2>
+            <p>Rencontrez des personnes autour de vous grâce à la technologie NFC et la proximité intelligente.</p>
+        </div>
+        <div class="card">
+            <h2>🛒 Marketplace</h2>
+            <p>Achetez les derniers gadgets NFC et lecteurs officiels SCANME directement dans l'app.</p>
+        </div>
+    </section>
+</body>
+</html>
